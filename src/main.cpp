@@ -4,7 +4,14 @@
 #include <unistd.h>
 
 #include <cstring>
+#include <string>
 #include <iostream>
+
+
+namespace
+{
+    uint64_t connNumber = 0;
+}
 
 
 int main( void )
@@ -98,17 +105,19 @@ int main( void )
                     break;
                 }
 
+                ++connNumber;
                 std::cout << "Received:\n" << buffer << "\n";
 
                 // Send a valid HTTP response
-                const char* response =
-                    "HTTP/1.1 200 OK\r\n"
-                    "Content-Type: text/plain\r\n"
-                    "Content-Length: 13\r\n"
-                    "Connection: close\r\n"
-                    "\r\n"
-                    "Hello, World!";
-                send( clientFd, response, strlen(response), 0 );
+                const std::string content = "Hello! Connection #" + std::to_string(connNumber) + "\r\n";
+                std::string headers = "HTTP/1.1 200 OK\r\n";
+                headers += "Content-Type: text/plain\r\n";
+                headers += "Content-Length: ";
+                headers += std::to_string(content.length());
+                headers += "\r\n";
+                headers += "Connection: close\r\n\r\n";
+                const std::string response = headers + content;
+                send( clientFd, response.c_str(), response.length(), 0 );
 
                 // Break immediately after replying if closing the HTTP connection
                 break;
